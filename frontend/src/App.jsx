@@ -11,7 +11,15 @@ import { API_BASE_URL, getHeaders } from "@/apiConfig.js";
 export default function App() {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('sesion_activa');
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    try {
+      const session = JSON.parse(saved);
+      return session.token ? session : null;
+    } catch {
+      localStorage.removeItem('sesion_activa');
+      localStorage.removeItem('access_token');
+      return null;
+    }
   });
 
   const [modalLogin, setModalLogin] = useState(false);
@@ -33,8 +41,9 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Credenciales inválidas');
 
-      setUser(data);
-      localStorage.setItem('sesion_activa', JSON.stringify(data));
+      setUser(data.user);
+      localStorage.setItem('access_token', data.token);
+      localStorage.setItem('sesion_activa', JSON.stringify({ ...data.user, token: data.token }));
       setModalLogin(false);
     } catch (err) {
       setErrorMsg(err.message);
@@ -44,6 +53,7 @@ export default function App() {
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem('sesion_activa');
+    localStorage.removeItem('access_token');
   };
 
   const selectPreset = (email) => {
