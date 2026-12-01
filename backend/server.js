@@ -53,6 +53,13 @@ const limitador = rateLimit({
   validate: { xForwardedForHeader: false }
 });
 app.use('/api/', limitador);
+app.use('/api/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados intentos de inicio de sesión. Intenta más tarde.' }
+}));
 
 // Login y registro son públicos; el resto de la API requiere un JWT válido.
 const rolesPermitidosPorRuta = (req, res, next) => {
@@ -81,7 +88,7 @@ app.use('/api', (req, res, next) => {
   const [scheme, token] = authorization.split(' ');
   if (scheme !== 'Bearer' || !token) return res.status(401).json({ error: 'Autenticación requerida.' });
   try {
-    req.user = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    req.user = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'], issuer: 'ecomove-api', audience: 'ecomove-frontend' });
     return rolesPermitidosPorRuta(req, res, next);
   } catch (error) {
     return res.status(401).json({ error: 'Sesión inválida o expirada. Inicia sesión nuevamente.' });
