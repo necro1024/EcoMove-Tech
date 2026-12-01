@@ -5,6 +5,11 @@ export default function AdminDispatch({ user }) {
   const [tabAdmin, setTabAdmin] = useState('solicitudes');
   const [solicitudes, setSolicitudes] = useState([]);
   const [tecnicos, setTecnicos] = useState([]);
+  const [repuestos, setRepuestos] = useState([]);
+  const [busquedaRepuesto, setBusquedaRepuesto] = useState('');
+  const [stockEditando, setStockEditando] = useState({});
+  const [guardandoStock, setGuardandoStock] = useState(null);
+  const [mensajeInventario, setMensajeInventario] = useState('');
   
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('Todos');
@@ -19,12 +24,14 @@ export default function AdminDispatch({ user }) {
 
   const fetchData = async () => {
     try {
-      const [resSol, resTec] = await Promise.all([
+      const [resSol, resTec, resRep] = await Promise.all([
         fetch(`${API_BASE_URL}/solicitudes/admin`, { headers: getHeaders() }).then(r => r.json()),
-        fetch(`${API_BASE_URL}/tecnicos`, { headers: getHeaders() }).then(r => r.json())
+        fetch(`${API_BASE_URL}/tecnicos`, { headers: getHeaders() }).then(r => r.json()),
+        fetch(`${API_BASE_URL}/repuestos`, { headers: getHeaders() }).then(r => r.json())
       ]);
-      setSolicitudes(resSol);
-      setTecnicos(resTec);
+      setSolicitudes(Array.isArray(resSol) ? resSol : []);
+      setTecnicos(Array.isArray(resTec) ? resTec : []);
+      setRepuestos(Array.isArray(resRep) ? resRep : []);
     } catch (e) {
       console.error(e);
     }
@@ -143,7 +150,8 @@ export default function AdminDispatch({ user }) {
           {[
             { id: 'solicitudes', label: 'Gestión de Solicitudes', icon: 'bi-inboxes-fill' },
             { id: 'tecnicos', label: 'Especialistas Técnicos', icon: 'bi-person-gear' },
-            { id: 'reportes', label: 'Reportes y Métricas', icon: 'bi-bar-chart-line-fill' }
+            { id: 'reportes', label: 'Reportes y Métricas', icon: 'bi-bar-chart-line-fill' },
+            { id: 'inventario', label: 'Piezas e Inventario', icon: 'bi-box-seam' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -415,6 +423,64 @@ export default function AdminDispatch({ user }) {
         </>
       )}
 
+      {tabAdmin === 'inventario' && (
+        <section className="eco-admin-panel">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <div>
+              <h3 className="fw-bold text-dark mb-1">Inventario de piezas y repuestos</h3>
+              <p className="text-secondary-custom small mb-0">Consulta existencias, identifica faltantes y actualiza el stock disponible para el equipo técnico.</p>
+            </div>
+            <span className="badge bg-dark text-white px-3 py-2">{repuestos.length} piezas registradas</span>
+          </div>
+          {mensajeInventario && <div className="alert alert-info py-2">{mensajeInventario}</div>}
+          <div className="row g-3 mb-4">
+            <div className="col-sm-4"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">PIEZAS REGISTRADAS</small><div className="fs-2 fw-bold text-dark">{repuestos.length}</div></div></div>
+            <div className="col-sm-4"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">BAJO STOCK (5 O MENOS)</small><div className="fs-2 fw-bold text-warning">{repuestos.filter(r => Number(r.stock_disponible) <= 5).length}</div></div></div>
+            <div className="col-sm-4"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">UNIDADES EN ALMACÉN</small><div className="fs-2 fw-bold text-success">{repuestos.reduce((n,r)=>n+(Number(r.stock_disponible)||0),0)}</div></div></div>
+          </div>
+          <div className="custom-card p-3 mb-3">
+            <div className="input-group">
+              <span className="input-group-text bg-white"><i className="bi bi-search"/></span>
+              <input className="form-control" value={busquedaRepuesto} onChange={e=>setBusquedaRepuesto(e.target.value)} placeholder="Buscar por código, nombre o categoría..."/>
+              <button className="btn btn-outline-secondary" onClick={fetchData}><i className="bi bi-arrow-clockwise me-1"/>Actualizar</button>
+            </div>
+          </div>
+          <div className="custom-card overflow-hidden">
+            <div className="table-responsive">
+              <table className="table table-hover mb-0 eco-inventory-table">
+                <thead className="table-light"><tr><th className="px-3 py-3">Código</th><th>Nombre de pieza</th><th>Categoría</th><th>Precio unitario</th><th>Stock actual</th><th>Nuevo stock</th><th>Acción</th></tr></thead>
+                <tbody>
+                  {repuestos.filter(r => [r.codigo_pieza,r.nombre,r.categoria_nombre].some(v=>String(v||'').toLowerCase().includes(busquedaRepuesto.toLowerCase()))).map(r=>(
+                    <tr key={r.id}>
+                      <td className="px-3 fw-bold text-dark">{r.codigo_pieza || '—'}</td>
+                      <td className="fw-semibold text-dark">{r.nombre}</td>
+                      <td className="text-secondary-custom">{r.categoria_nombre || 'Sin categoría'}</td>
+                      <td>S/ {Number(r.precio_unitario||0).toFixed(2)}</td>
+                      <td><span className={Number(r.stock_disponible)<=5?'badge eco-stock-low':'badge eco-stock-ok'}>{r.stock_disponible} unidades</span></td>
+                      <td><input aria-label={`Nuevo stock para ${r.nombre}`} type="number" min="0" step="1" className="form-control form-control-sm eco-stock-input" value={stockEditando[r.id] ?? r.stock_disponible} onChange={e=>setStockEditando(p=>({...p,[r.id]:e.target.value}))}/></td>
+                      <td><button className="btn btn-sm btn-dark" disabled={guardandoStock===r.id || Number(stockEditando[r.id] ?? r.stock_disponible)<0 || !Number.isInteger(Number(stockEditando[r.id] ?? r.stock_disponible))} onClick={async()=>{
+                        setGuardandoStock(r.id);setMensajeInventario('');
+                        try {
+                          const response=await fetch(`${API_BASE_URL}/repuestos/${r.id}/stock`,{method:'PUT',headers:getHeaders(),body:JSON.stringify({stock_disponible:Number(stockEditando[r.id] ?? r.stock_disponible)})});
+                          const data=await response.json().catch(()=>({}));
+                          if(!response.ok) throw new Error(data.error||'No se pudo actualizar el stock.');
+                          setMensajeInventario(`Stock de ${r.nombre} actualizado correctamente.`);
+                          setStockEditando(p=>{const n={...p};delete n[r.id];return n;});
+                          await fetchData();
+                        } catch(error){setMensajeInventario(error.message);}
+                        finally{setGuardandoStock(null);}
+                      }}>{guardandoStock===r.id?'Guardando...':'Guardar stock'}</button></td>
+                    </tr>
+                  ))}
+                  {repuestos.filter(r => [r.codigo_pieza,r.nombre,r.categoria_nombre].some(v=>String(v||'').toLowerCase().includes(busquedaRepuesto.toLowerCase()))).length===0 && <tr><td colSpan="7" className="text-center text-secondary-custom py-4">No se encontraron piezas con esa búsqueda.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p className="small text-secondary-custom mt-3 mb-0"><i className="bi bi-info-circle me-1"/>Las piezas con 5 unidades o menos se marcan como bajo stock. El consumo de piezas se descuenta al cerrar una orden técnica.</p>
+        </section>
+      )}
+
       {tabAdmin === 'tecnicos' && (
         <div>
           <div className="mb-4">
@@ -488,6 +554,20 @@ export default function AdminDispatch({ user }) {
             <p className="text-secondary-custom small mb-0">Balance general de servicios, demanda por modalidad y tiempos de entrega.</p>
           </div>
 
+          <div className="row g-3 mb-4">
+            <div className="col-sm-6 col-xl-3"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">TÉCNICOS</small><div className="fs-2 fw-bold text-dark">{tecnicos.length}</div><small className="text-secondary-custom">Registrados en el sistema</small></div></div>
+            <div className="col-sm-6 col-xl-3"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">ÓRDENES SIN ASIGNAR</small><div className="fs-2 fw-bold text-warning">{totalPendientes}</div><small className="text-secondary-custom">Requieren atención</small></div></div>
+            <div className="col-sm-6 col-xl-3"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">STOCK BAJO</small><div className="fs-2 fw-bold text-danger">{repuestos.filter(r=>Number(r.stock_disponible)<=5).length}</div><small className="text-secondary-custom">Piezas con 5 unidades o menos</small></div></div>
+            <div className="col-sm-6 col-xl-3"><div className="custom-card p-3 h-100"><small className="text-secondary-custom fw-bold">RESOLUCIÓN</small><div className="fs-2 fw-bold text-success">{Math.round((totalFinalizadas/(totalSolicitudes||1))*100)}%</div><small className="text-secondary-custom">Órdenes finalizadas / total</small></div></div>
+          </div>
+          <div className="row g-4 mb-4">
+            <div className="col-lg-6"><div className="eco-admin-chart"><h5>Solicitudes por estado</h5><div className="eco-chart-bars">
+              {['Pendiente','Asignado','En camino','Recibido','Finalizado'].map((estado,i)=>{const n=solicitudes.filter(s=>s.estado_servicio===estado).length;const max=Math.max(1,...solicitudes.map(s=>1));return <div className="eco-chart-row" key={estado}><span>{estado}</span><div className="eco-chart-track"><div className={`eco-chart-fill ${i===0?'warning':i===4?'dark':i===2?'info':''}`} style={{width:`${n/(max===1?Math.max(totalSolicitudes,1):max)*100}%`}}/></div><strong>{n}</strong></div>;})}
+            </div></div></div>
+            <div className="col-lg-6"><div className="eco-admin-chart"><h5>Carga activa por técnico</h5><div className="eco-chart-bars">
+              {tecnicos.length===0?<p className="text-secondary-custom small">No hay técnicos registrados.</p>:tecnicos.map(t=>{const n=Number(t.trabajos_pendientes)||0;const max=Math.max(1,...tecnicos.map(x=>Number(x.trabajos_pendientes)||0));return <div className="eco-chart-row" key={t.id}><span className="text-truncate">{t.nombre}</span><div className="eco-chart-track"><div className={`eco-chart-fill ${n>=3?'warning':''}`} style={{width:`${n/max*100}%`}}/></div><strong>{n}</strong></div>;})}
+            </div></div></div>
+          </div>
           <div className="row g-4">
             <div className="col-md-6">
               <div className="custom-card p-4 shadow-sm h-100">
