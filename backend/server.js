@@ -57,14 +57,14 @@ app.use('/api/', limitador);
 // Login y registro son públicos; el resto de la API requiere un JWT válido.
 const rolesPermitidosPorRuta = (req, res, next) => {
   const { method, path } = req;
-  let roles = null;
+  let roles = [];
   if (path.startsWith('/solicitudes/admin') || path === '/tecnicos' || path.endsWith('/asignar')) roles = ['admin', 'administrador'];
   else if (path.startsWith('/solicitudes/tecnico') || path === '/repuestos' || path.endsWith('/estado') || path.endsWith('/finalizar')) roles = ['tecnico'];
   else if (path.startsWith('/vehiculos/cliente') || path.startsWith('/solicitudes/cliente') || path === '/solicitudes' || path.startsWith('/historial') || path === '/vehiculos' || path.startsWith('/vehiculos/')) roles = ['cliente'];
   if (roles && !roles.includes(String(req.user.rol || '').toLowerCase())) {
     return res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' });
   }
-  if (req.user.rol === 'cliente' && /^(GET)\\s/.test(method + ' ') && (path.startsWith('/vehiculos/cliente/') || path.startsWith('/solicitudes/cliente/') || path.startsWith('/historial/'))) {
+  if (req.user.rol === 'cliente' && method === 'GET' && (path.startsWith('/vehiculos/cliente/') || path.startsWith('/solicitudes/cliente/') || path.startsWith('/historial/'))) {
     const requestedId = path.split('/').pop();
     if (String(requestedId) !== String(req.user.referencia_id)) return res.status(403).json({ error: 'No puedes consultar información de otro cliente.' });
   }
@@ -143,8 +143,8 @@ app.post('/api/registro-cliente', async (req, res) => {
     );
     const passwordHash = await bcrypt.hash(password, 12);
     await connection.query(
-      'INSERT INTO usuarios (nombre, email, password, rol, referencia_id) VALUES (?, ?, ?, \\"cliente\\", ?)',
-      [String(nombre).trim(), normalizedEmail, passwordHash, clienteResult.insertId]
+      'INSERT INTO usuarios (nombre, email, password, rol, referencia_id) VALUES (?, ?, ?, ?, ?)',
+      [String(nombre).trim(), normalizedEmail, passwordHash, 'cliente', clienteResult.insertId]
     );
     await connection.commit();
     return res.status(201).json({ message: 'Usuario y cliente registrado exitosamente.', clienteId: clienteResult.insertId });
@@ -170,7 +170,8 @@ app.get('/api/vehiculos/cliente/:clienteId', async (req, res) => {
 });
 
 app.post('/api/vehiculos', async (req, res) => {
-  const { cliente_id, tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
+  const { tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
+  const cliente_id = req.user.referencia_id;
   try {
     const [result] = await db.query(
       'INSERT INTO vehiculos (cliente_id, tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria) VALUES (?, ?, ?, ?, ?, ?)',
@@ -186,8 +187,8 @@ app.put('/api/vehiculos/:id', async (req, res) => {
   const { tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
   try {
     await db.query(
-      'UPDATE vehiculos SET tipo_vehiculo = ?, marca = ?, modelo = ?, numero_serie = ?, voltaje_bateria = ? WHERE id = ?',
-      [tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria, req.params.id]
+      'UPDATE vehiculos SET tipo_vehiculo = ?, marca = ?, modelo = ?, numero_serie = ?, voltaje_bateria = ? WHERE id = ? AND cliente_id = ?',
+      [tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria, req.params.id, req.user.referencia_id]
     );
     res.json({ message: 'Vehículo actualizado con éxito' });
   } catch (err) {
@@ -197,7 +198,7 @@ app.put('/api/vehiculos/:id', async (req, res) => {
 
 app.delete('/api/vehiculos/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM vehiculos WHERE id = ?', [req.params.id]);
+    await db.query('DELETE FROM vehiculos WHERE id = ? AND cliente_id = ?', [req.params.id, req.user.referencia_id]);
     res.json({ message: 'Vehículo dado de baja correctamente' });
   } catch (err) {
     res.status(500).json({ error: 'No se puede eliminar: tiene servicios vinculados' });
@@ -225,8 +226,11 @@ app.get('/api/solicitudes/cliente/:clienteId', async (req, res) => {
 });
 
 app.post('/api/solicitudes', async (req, res) => {
-  const { cliente_id, vehiculo_id, modalidad, falla_reportada, direccion, referencia, metodo_pago } = req.body;
+  const { vehiculo_id, modalidad, falla_reportada, direccion, referencia, metodo_pago } = req.body;
+  const cliente_id = req.user.referencia_id;
   try {
+    const [vehiculoPropio] = await db.query('SELECT id FROM vehiculos WHERE id = ? AND cliente_id = ? LIMIT 1', [vehiculo_id, cliente_id]);
+    if (!vehiculoPropio.length) return res.status(403).json({ error: 'El vehículo seleccionado no pertenece a tu cuenta.' });
     const [resSol] = await db.query(
       'INSERT INTO solicitudes_servicio (cliente_id, vehiculo_id, modalidad, falla_reportada, metodo_pago, estado_servicio) VALUES (?, ?, ?, ?, ?, "Pendiente")',
       [cliente_id, vehiculo_id, modalidad, falla_reportada, metodo_pago || 'Efectivo_Taller']
@@ -344,8 +348,8 @@ app.put('/api/solicitudes/:id/estado', async (req, res) => {
   const { estado_servicio } = req.body;
   try {
     await db.query(
-      'UPDATE solicitudes_servicio SET estado_servicio = ? WHERE id = ?',
-      [estado_servicio, req.params.id]
+      'UPDATE solicitudes_servicio SET estado_servicio = ? WHERE id = ? AND tecnico_id = ?',
+      [estado_servicio, req.params.id, req.user.referencia_id]
     );
     res.json({ message: 'Estado actualizado' });
   } catch (err) {
@@ -367,6 +371,8 @@ app.post('/api/solicitudes/:id/finalizar', async (req, res) => {
   } = req.body;
 
   try {
+    const [ordenPropia] = await db.query('SELECT id FROM solicitudes_servicio WHERE id = ? AND tecnico_id = ? AND estado_servicio <> \'Finalizado\' LIMIT 1', [id, req.user.referencia_id]);
+    if (!ordenPropia.length) return res.status(403).json({ error: 'La orden no está asignada a tu usuario o ya fue finalizada.' });
     await db.query(
       'INSERT INTO diagnosticos (solicitud_id, estado_bateria, estado_motor, estado_frenos) VALUES (?, ?, ?, ?)',
       [id, estado_bateria, estado_motor, estado_frenos]
