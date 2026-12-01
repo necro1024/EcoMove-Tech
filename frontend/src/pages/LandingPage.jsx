@@ -1,157 +1,150 @@
 import React from 'react';
 
+const servicios = [
+  {
+    icono: 'bi-battery-charging',
+    titulo: 'Diagnóstico de baterías',
+    texto: 'Evaluación del sistema eléctrico, batería y controladores para detectar fallas y prevenir averías.',
+    imagen: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=900&q=85',
+    alt: 'Técnico revisando componentes de movilidad eléctrica'
+  },
+  {
+    icono: 'bi-tools',
+    titulo: 'Mantenimiento especializado',
+    texto: 'Revisión de frenos, neumáticos, motor y componentes esenciales de scooters y bicicletas eléctricas.',
+    imagen: 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=900&q=85',
+    alt: 'Bicicleta preparada para mantenimiento'
+  },
+  {
+    icono: 'bi-geo-alt',
+    titulo: 'Asistencia a domicilio',
+    texto: 'Solicita atención en taller o en la ubicación que indiques y consulta el avance de tu servicio.',
+    imagen: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=85',
+    alt: 'Movilidad urbana sobre dos ruedas'
+  }
+];
+
 export default function LandingPage({ onOpenLogin, onOpenRegister }) {
   return (
-    <div className="min-vh-100" style={{ backgroundColor: 'var(--color-section-bg)' }}>
-      <nav className="theme-header py-3 px-4 shadow-sm sticky-top">
-        <div className="container-fluid d-flex justify-content-between align-items-center" style={{ maxWidth: '1360px' }}>
-          <div className="d-flex align-items-center gap-2">
-            <i className="bi bi-lightning-charge-fill text-electric fs-2"></i>
-            <div>
-              <h4 className="fw-bold mb-0 text-white">EcoMove Tech</h4>
-              <small className="text-secondary-custom" style={{ fontSize: '0.75rem' }}>
-                Gestión Integral de Mantenimiento de Movilidad Eléctrica
-              </small>
+    <div className="eco-landing">
+      <nav className="eco-nav navbar navbar-expand-lg sticky-top">
+        <div className="container py-2">
+          <a className="navbar-brand d-flex align-items-center gap-2 text-white" href="#inicio">
+            <span className="eco-brand-icon"><i className="bi bi-lightning-charge-fill" /></span>
+            <span className="d-flex flex-column">
+              <strong className="lh-1">EcoMove Tech</strong>
+              <small>Movilidad eléctrica, mejor cuidada</small>
+            </span>
+          </a>
+          <div className="d-flex align-items-center gap-2 ms-auto">
+            <div className="d-none d-md-flex align-items-center gap-4 me-3">
+              <a href="#servicios">Servicios</a>
+              <a href="#nosotros">Nosotros</a>
+              <a href="#sedes">Contacto</a>
             </div>
-          </div>
-
-          <div className="d-flex align-items-center gap-3">
-            <a href="#servicios" className="btn btn-sm text-white text-decoration-none d-none d-md-inline">
-              Servicios
-            </a>
-            <a href="#empresa" className="btn btn-sm text-white text-decoration-none d-none d-md-inline">
-              La Empresa
-            </a>
-            <a href="#sedes" className="btn btn-sm text-white text-decoration-none d-none d-md-inline">
-              Sedes
-            </a>
-            <button onClick={onOpenLogin} className="btn btn-outline-light btn-sm px-3 rounded-pill">
-              <i className="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
-            </button>
-            <button onClick={onOpenRegister} className="btn btn-electric btn-sm px-3 rounded-pill">
-              <i className="bi bi-person-plus-fill me-1"></i> Registrarse
-            </button>
+            <button onClick={onOpenLogin} className="btn btn-outline-light rounded-pill px-3">Ingresar</button>
+            <button onClick={onOpenRegister} className="btn btn-electric rounded-pill px-3">Crear cuenta</button>
           </div>
         </div>
       </nav>
 
-      <div className="theme-banner py-5 px-4 my-4 container rounded-4 shadow-sm" style={{ maxWidth: '1360px' }}>
-        <div className="row align-items-center py-4">
-          <div className="col-lg-7">
-            <span className="badge px-3 py-1 mb-3 text-uppercase fw-bold" style={{ backgroundColor: '#23272b', color: 'var(--color-electric-green)' }}>
-              SERVICIO TÉCNICO ESPECIALIZADO 2026
-            </span>
-            <h1 className="fw-bold text-white display-5 mb-3">
-              Mantenimiento inteligente para tu Scooter y Bicicleta Eléctrica
-            </h1>
-            <p className="fs-5 mb-4 text-secondary-custom" style={{ color: '#cbd5e1' }}>
-              Atención presencial en nuestro taller central y auxilio mecánico móvil en ruta en Lima Metropolitana. Trazabilidad digital completa mediante Hoja de Vida técnica por vehículo.
-            </p>
-            <div className="d-flex gap-3">
-              <button onClick={onOpenRegister} className="btn btn-electric px-4 py-2 rounded-pill fw-bold">
-                <i className="bi bi-person-check-fill me-2"></i> Crear Cuenta de Cliente
-              </button>
-              <button onClick={onOpenLogin} className="btn btn-outline-light px-4 py-2 rounded-pill fw-semibold">
-                Acceder a mi Portal
-              </button>
-            </div>
-          </div>
-          <div className="col-lg-5 text-center mt-4 mt-lg-0">
-            <div className="p-4 rounded-circle d-inline-block" style={{ backgroundColor: '#151719', border: '3px solid var(--color-electric-green)' }}>
-              <i className="bi bi-scooter text-electric" style={{ fontSize: '6rem' }}></i>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="empresa" className="container py-5" style={{ maxWidth: '1360px' }}>
-        <div className="text-center mb-5">
-          <span className="badge bg-dark text-electric px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">CONÓCENOS</span>
-          <h2 className="fw-bold text-dark">Liderando el Transporte Sostenible en Perú</h2>
-          <p className="text-secondary-custom mx-auto" style={{ maxWidth: '650px' }}>
-            Nacidos en 2026 para resolver las fallas imprevistas, demoras y falta de repuestos originales en vehículos eléctricos ligeros.
-          </p>
-        </div>
-
-        <div className="row g-4 mb-5">
-          <div className="col-md-6">
-            <div className="custom-card p-4 h-100 shadow-sm border-top border-4" style={{ borderTopColor: 'var(--color-electric-green) !important' }}>
-              <div className="d-flex align-items-center gap-3 mb-3">
-                <div className="rounded-circle p-3" style={{ backgroundColor: '#151719' }}>
-                  <i className="bi bi-compass text-electric fs-3"></i>
-                </div>
-                <h4 className="fw-bold text-dark mb-0">Nuestra Misión</h4>
+      <header id="inicio" className="eco-hero">
+        <div className="eco-hero-shade" />
+        <div className="container eco-hero-content">
+          <div className="row align-items-center min-vh-75">
+            <div className="col-lg-7 py-5">
+              <span className="eco-eyebrow"><span /> SERVICIO TÉCNICO DE MICROMOVILIDAD</span>
+              <h1>Tu movilidad eléctrica merece <em>un cuidado inteligente.</em></h1>
+              <p className="eco-hero-copy">Mantenimiento y diagnóstico para scooters y bicicletas eléctricas. Gestiona tus solicitudes y consulta el historial técnico de tu vehículo desde un solo lugar.</p>
+              <div className="d-flex flex-wrap gap-3 mt-4">
+                <button onClick={onOpenRegister} className="btn btn-electric btn-lg rounded-pill px-4">Solicitar un servicio <i className="bi bi-arrow-up-right ms-2" /></button>
+                <button onClick={onOpenLogin} className="btn btn-hero-ghost btn-lg rounded-pill px-4">Acceder al portal</button>
               </div>
-              <p className="text-secondary-custom mb-0">
-                Garantizar una gestión ágil, eficiente y transparente en el mantenimiento preventivo y correctivo de la micromovilidad eléctrica, conectando a usuarios con técnicos certificados mediante una plataforma web intuitiva con asistencia en taller y a domicilio.
-              </p>
-            </div>
-          </div>
-
-          <div className="col-md-6">
-            <div className="custom-card p-4 h-100 shadow-sm border-top border-4" style={{ borderTopColor: '#151719 !important' }}>
-              <div className="d-flex align-items-center gap-3 mb-3">
-                <div className="rounded-circle p-3" style={{ backgroundColor: '#151719' }}>
-                  <i className="bi bi-eye text-electric fs-3"></i>
-                </div>
-                <h4 className="fw-bold text-dark mb-0">Nuestra Visión</h4>
+              <div className="eco-trust-row">
+                <span><i className="bi bi-check-circle-fill" /> Seguimiento de solicitudes</span>
+                <span><i className="bi bi-check-circle-fill" /> Historial por vehículo</span>
               </div>
-              <p className="text-secondary-custom mb-0">
-                Ser la red tecnológica referente a nivel nacional en soporte técnico, prolongación de vida útil de baterías de litio y seguridad vial para vehículos eléctricos ligeros.
-              </p>
+            </div>
+            <div className="col-lg-5 d-none d-lg-block">
+              <div className="eco-floating-note">
+                <span className="eco-note-icon"><i className="bi bi-battery-charging" /></span>
+                <div><strong>Cuidado integral</strong><small>Diagnóstico · mantenimiento · seguimiento</small></div>
+              </div>
             </div>
           </div>
         </div>
+        <div className="eco-hero-bottom"><span>01</span><div /><span>Movilidad urbana sostenible</span></div>
+      </header>
 
-        <div id="servicios" className="row g-4 mb-5">
-          <div className="col-md-4">
-            <div className="custom-card p-4 text-center h-100 shadow-sm">
-              <i className="bi bi-battery-charging text-electric fs-1 mb-3 d-block"></i>
-              <h5 className="fw-bold text-dark">Diagnóstico de Baterías y BMS</h5>
-              <p className="text-secondary-custom small mb-0">
-                Medición con multímetro de alta precisión, balance de celdas 18650/21700 y reemplazo de tarjetas controladoras BMS.
-              </p>
-            </div>
+      <section id="servicios" className="eco-section container py-5">
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+          <div>
+            <span className="eco-section-kicker">QUÉ HACEMOS</span>
+            <h2 className="eco-section-title">Todo lo que tu vehículo necesita.</h2>
           </div>
-          <div className="col-md-4">
-            <div className="custom-card p-4 text-center h-100 shadow-sm">
-              <i className="bi bi-geo-alt-fill text-electric fs-1 mb-3 d-block"></i>
-              <h5 className="fw-bold text-dark">Auxilio Mecánico en Ruta</h5>
-              <p className="text-secondary-custom small mb-0">
-                Unidades técnicas móviles equipadas para asistir fallas de neumáticos, frenos hidráulicos y aceleradores en tu ubicación.
-              </p>
+          <p className="eco-section-intro">Atención técnica organizada, transparente y pensada para alargar la vida útil de tu vehículo.</p>
+        </div>
+        <div className="row g-4">
+          {servicios.map((servicio, index) => (
+            <div className="col-md-6 col-lg-4" key={servicio.titulo}>
+              <article className="eco-service-card h-100">
+                <div className="eco-service-image">
+                  <img src={servicio.imagen} alt={servicio.alt} loading="lazy" />
+                  <span className="eco-service-number">0{index + 1}</span>
+                </div>
+                <div className="p-4">
+                  <div className="eco-service-icon"><i className={`bi ${servicio.icono}`} /></div>
+                  <h3>{servicio.titulo}</h3>
+                  <p>{servicio.texto}</p>
+                  <button onClick={onOpenRegister} className="eco-text-link">Conocer el servicio <i className="bi bi-arrow-right" /></button>
+                </div>
+              </article>
             </div>
-          </div>
-          <div className="col-md-4">
-            <div className="custom-card p-4 text-center h-100 shadow-sm">
-              <i className="bi bi-file-earmark-medical text-electric fs-1 mb-3 d-block"></i>
-              <h5 className="fw-bold text-dark">Hoja de Vida Técnica Oficial</h5>
-              <p className="text-secondary-custom small mb-0">
-                Trazabilidad digital de cada reparación y repuesto utilizado, protegiendo la garantía y el valor de reventa de tu equipo.
-              </p>
+          ))}
+        </div>
+      </section>
+
+      <section id="nosotros" className="eco-about py-5">
+        <div className="container py-lg-4">
+          <div className="row align-items-center g-5">
+            <div className="col-lg-6">
+              <img className="eco-about-image" src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=85" alt="Movilidad eléctrica para la ciudad" loading="lazy" />
+            </div>
+            <div className="col-lg-6">
+              <span className="eco-section-kicker">SOBRE ECOMOVE TECH</span>
+              <h2 className="eco-section-title">Tecnología al servicio de una movilidad más confiable.</h2>
+              <p className="eco-about-copy">Conectamos a los usuarios con la gestión de mantenimiento de sus vehículos eléctricos ligeros. Nuestra plataforma organiza la atención, registra diagnósticos y facilita la trazabilidad de cada servicio.</p>
+              <div className="eco-value-list">
+                <div><i className="bi bi-clipboard2-check" /><span><strong>Información organizada</strong><small>Consulta solicitudes y servicios registrados.</small></span></div>
+                <div><i className="bi bi-wrench-adjustable" /><span><strong>Atención especializada</strong><small>Gestión de técnicos y trabajos realizados.</small></span></div>
+                <div><i className="bi bi-clock-history" /><span><strong>Historial digital</strong><small>Registro de intervenciones por vehículo.</small></span></div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        <div id="sedes" className="custom-card p-4 shadow-sm" style={{ backgroundColor: '#151719', color: '#FFFFFF' }}>
-          <div className="row align-items-center">
-            <div className="col-md-8">
-              <h4 className="fw-bold text-white mb-2"><i className="bi bi-building text-electric me-2"></i>Taller Central Lima</h4>
-              <p className="text-secondary-custom mb-0" style={{ color: '#cbd5e1' }}>
-                Av. La Marina 2401, San Miguel. Horario de atención: Lunes a Sábado de 8:30 AM a 6:30 PM.
-              </p>
+      <section id="sedes" className="container py-5">
+        <div className="eco-contact-panel p-4 p-lg-5">
+          <div className="row align-items-center g-4">
+            <div className="col-lg-8">
+              <span className="eco-section-kicker">ESTAMOS PARA AYUDARTE</span>
+              <h2>¿Listo para poner tu vehículo a punto?</h2>
+              <p className="mb-0">Registra tu cuenta y gestiona tu primera solicitud de servicio.</p>
+              <small className="d-block mt-3 text-white-50"><i className="bi bi-geo-alt me-2" />Taller Central: Av. La Marina 2401, San Miguel, Lima</small>
             </div>
-            <div className="col-md-4 text-md-end mt-3 mt-md-0">
-              <button onClick={onOpenRegister} className="btn btn-electric px-4 rounded-pill">
-                Registra tu Vehículo
-              </button>
+            <div className="col-lg-4 text-lg-end">
+              <button onClick={onOpenRegister} className="btn btn-electric btn-lg rounded-pill px-4">Comenzar ahora <i className="bi bi-arrow-up-right ms-2" /></button>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <footer className="theme-header py-4 text-center text-secondary-custom border-top border-secondary">
-        <small>© 2026 EcoMove Tech Perú — Plataforma Universitaria Integrador I (UTP)</small>
+      <footer className="eco-footer py-4">
+        <div className="container d-flex flex-wrap justify-content-between gap-2">
+          <span>© 2026 EcoMove Tech Perú</span>
+          <span>Movilidad eléctrica · Servicio técnico · Trazabilidad digital</span>
+        </div>
       </footer>
     </div>
   );

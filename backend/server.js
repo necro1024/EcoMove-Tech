@@ -68,7 +68,7 @@ const rolesPermitidosPorRuta = (req, res, next) => {
   if (path.startsWith('/solicitudes/admin') || path === '/tecnicos' || path.endsWith('/asignar')) roles = ['admin', 'administrador'];
   else if (path.startsWith('/solicitudes/tecnico') || path === '/repuestos' || path.endsWith('/estado') || path.endsWith('/finalizar')) roles = ['tecnico'];
   else if (path.startsWith('/vehiculos/cliente') || path.startsWith('/solicitudes/cliente') || path === '/solicitudes' || path.startsWith('/historial') || path === '/vehiculos' || path.startsWith('/vehiculos/')) roles = ['cliente'];
-  if (roles && !roles.includes(String(req.user.rol || '').toLowerCase())) {
+  if (roles.length > 0 && !roles.includes(String(req.user.rol || '').toLowerCase())) {
     return res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' });
   }
   if (req.user.rol === 'cliente' && method === 'GET' && (path.startsWith('/vehiculos/cliente/') || path.startsWith('/solicitudes/cliente/') || path.startsWith('/historial/'))) {
