@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import NuevaSolicitudWizard from './NuevaSolicitudWizard.jsx';
 import SeguimientoView from './SeguimientoView.jsx';
 import HistorialView from './HistorialView.jsx';
+import ClientHome from './ClientHome.jsx';
 import { API_BASE_URL, getHeaders } from "@/apiConfig.js";
 
 export default function ClientDashboard({ user }) {
@@ -150,57 +151,23 @@ export default function ClientDashboard({ user }) {
       )}
 
       {subVista === 'inicio' && (
-        <div className="container-fluid px-4 py-3" style={{ maxWidth: '1440px' }}>
-          <div className="theme-banner p-4 mb-4 d-flex justify-content-between align-items-center shadow-sm">
-            <div>
-              <span className="text-uppercase fw-bold text-electric tracking-wider small">
-                <i className="bi bi-calendar3 me-1"></i> OCTUBRE 2026
-              </span>
-              <h2 className="fw-bold mb-1 text-white mt-1">¡Bienvenido, {nombreLimpio}!</h2>
-              <p className="mb-0 text-secondary-custom" style={{ color: '#cbd5e1' }}>
-                Tienes <strong className="text-electric">{numActivos} servicios en curso</strong> y <strong className="text-white">{numOperativos} vehículos operativos</strong>.
-              </p>
-            </div>
-            <button onClick={() => setSubVista('nueva_solicitud')} className="btn btn-electric px-4 py-2 rounded-pill shadow-sm fw-bold">
-              + Solicitar Reparación
-            </button>
-          </div>
-
-          <div className="row g-4">
-            <div className="col-md-4">
-              <div className="custom-card p-4 h-100 shadow-sm cursor-pointer" onClick={() => setSubVista('vehiculos')}>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="fw-bold text-dark mb-0">Mis Unidades</h5>
-                  <i className="bi bi-scooter fs-3 text-electric"></i>
-                </div>
-                <p className="text-secondary-custom small mb-2">Administra tus vehículos registrados y especificaciones.</p>
-                <span className="badge bg-dark text-electric px-3 py-1 rounded-pill">{vehiculos.length} Registrados</span>
-              </div>
-            </div>
-
-            <div className="col-md-4">
-              <div className="custom-card p-4 h-100 shadow-sm cursor-pointer" onClick={() => setSubVista('seguimiento')}>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="fw-bold text-dark mb-0">Seguimiento en Vivo</h5>
-                  <i className="bi bi-broadcast fs-3 text-electric"></i>
-                </div>
-                <p className="text-secondary-custom small mb-2">Verifica el progreso y estado en tiempo real de tus pedidos.</p>
-                <span className="badge bg-warning text-dark px-3 py-1 rounded-pill">{numActivos} Activos</span>
-              </div>
-            </div>
-
-            <div className="col-md-4">
-              <div className="custom-card p-4 h-100 shadow-sm cursor-pointer" onClick={() => setSubVista('historial')}>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="fw-bold text-dark mb-0">Historial Técnico</h5>
-                  <i className="bi bi-clock-history fs-3 text-electric"></i>
-                </div>
-                <p className="text-secondary-custom small mb-2">Consulta hojas de vida, técnicos que atendieron y garantías.</p>
-                <span className="badge bg-success px-3 py-1 rounded-pill">{historial.length} Finalizados</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ClientHome
+          nombreLimpio={nombreLimpio}
+          vehiculos={vehiculos}
+          solicitudes={solicitudes}
+          historial={historial}
+          numActivos={numActivos}
+          numOperativos={numOperativos}
+          onNuevaSolicitud={() => setSubVista('nueva_solicitud')}
+          onVerVehiculos={() => setSubVista('vehiculos')}
+          onVerSeguimiento={() => setSubVista('seguimiento')}
+          onVerHistorial={() => setSubVista('historial')}
+          onAgregarVehiculo={() => {
+            setVehiculoAEditar(null);
+            setFormVehiculo({ tipo_vehiculo: 'Scooter Eléctrico', marca: '', modelo: '', numero_serie: '', voltaje_bateria: 36 });
+            setModalVehiculo(true);
+          }}
+        />
       )}
 
       {subVista === 'vehiculos' && (
