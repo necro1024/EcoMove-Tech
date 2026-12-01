@@ -65,8 +65,8 @@ app.use('/api/login', rateLimit({
 const rolesPermitidosPorRuta = (req, res, next) => {
   const { method, path } = req;
   let roles = [];
-  if (path.startsWith('/solicitudes/admin') || path === '/tecnicos' || path.endsWith('/asignar')) roles = ['admin', 'administrador'];
-  else if (path.startsWith('/solicitudes/tecnico') || path === '/repuestos' || path.endsWith('/estado') || path.endsWith('/finalizar')) roles = ['tecnico'];
+  if (path.startsWith('/solicitudes/admin') || path === '/tecnicos' || path.endsWith('/asignar') || path.endsWith('/stock')) roles = ['admin', 'administrador'];
+  else if (path.startsWith('/solicitudes/tecnico') || path === '/repuestos' || path.endsWith('/estado') || path.endsWith('/finalizar')) roles = ['tecnico', 'admin', 'administrador'];
   else if (path.startsWith('/vehiculos/cliente') || path.startsWith('/solicitudes/cliente') || path === '/solicitudes' || path.startsWith('/historial') || path === '/vehiculos' || path.startsWith('/vehiculos/')) roles = ['cliente'];
   if (roles.length > 0 && !roles.includes(String(req.user.rol || '').toLowerCase())) {
     return res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' });
@@ -323,11 +323,28 @@ app.get('/api/repuestos', async (req, res) => {
       SELECT r.*, c.nombre as categoria_nombre 
       FROM repuestos r
       LEFT JOIN categorias_repuesto c ON r.categoria_id = c.id
-      WHERE r.stock_disponible > 0
-    `);
+      `);
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+
+app.put('/api/repuestos/:id/stock', async (req, res) => {
+  const stock = Number(req.body?.stock_disponible);
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({ error: 'El stock debe ser un número entero igual o mayor que cero.' });
+  }
+  try {
+    const [result] = await db.query(
+      'UPDATE repuestos SET stock_disponible = ? WHERE id = ?',
+      [stock, req.params.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'No se encontró la pieza solicitada.' });
+    return res.json({ message: 'Stock actualizado correctamente.', stock_disponible: stock });
+  } catch (err) {
+    return res.status(500).json({ error: 'No se pudo actualizar el stock.' });
   }
 });
 

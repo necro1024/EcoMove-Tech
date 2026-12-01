@@ -256,3 +256,28 @@ body {
 @media(max-width: 991px) { .client-welcome-art { right: 1%; opacity: .35; }.client-welcome-content { max-width: 85%; } }
 @media(max-width: 767px) { .client-dashboard-nav { top: 56px; }.client-dashboard-nav .container-fluid { align-items: stretch!important; }.client-dashboard-nav .d-flex.gap-2 { width: 100%; overflow-x: auto; padding-bottom: 4px; }.client-dashboard-nav .btn { flex: 0 0 auto; }.client-dashboard-nav .btn-electric { width: 100%; }.client-welcome-panel { min-height: 300px; }.client-welcome-art { right: -80px; top: 72%; transform: translateY(-50%) scale(.8); opacity: .18; }.client-welcome-content { max-width: 100%; }.client-stat-card { padding: 13px 10px; gap: 8px; min-height: 105px; }.client-stat-icon { width: 36px; height: 36px; flex-basis: 36px; font-size: 1rem; }.client-stat-card strong { font-size: 1.45rem; }.client-stat-card small { font-size: .68rem; }.client-stat-card span:not(.client-stat-icon) { font-size: .61rem; }.client-panel { padding: 18px; }.client-recent-item { gap: 9px; }.client-recent-date { display: none; }.client-bottom-callout { align-items: flex-start; flex-wrap: wrap; }.client-bottom-callout .btn { width: 100%; margin-left: 0!important; } }
 @media(prefers-reduced-motion: no-preference) { .client-stat-card,.client-panel { transition: transform .2s ease,box-shadow .2s ease; }.client-stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(18,35,22,.08); }.client-panel:hover { box-shadow: 0 12px 28px rgba(18,35,22,.06); } }
+
+
+/* Ajustes de contraste del acceso */
+.eco-login-modal { background:#fff !important; color:#111827 !important; }
+.eco-login-modal .modal-header,
+.eco-login-modal .modal-body { color:#111827; }
+.eco-login-modal .text-white { color:#111827 !important; }
+.eco-login-modal .text-secondary-custom { color:#59645d !important; }
+.eco-login-modal .border-secondary { border-color:#d7ded8 !important; }
+.eco-login-modal .eco-login-input { background:#fff !important; color:#111827 !important; -webkit-text-fill-color:#111827 !important; border-color:#cbd5ce !important; }
+.eco-login-modal .eco-login-input::placeholder { color:#68756c !important; }
+.eco-admin-panel { color:#17211b; }
+.eco-admin-panel .custom-card { border-color:#e1e8e2; }
+.eco-admin-chart { background:#fff; border:1px solid #e4eae5; border-radius:16px; padding:20px; height:100%; }
+.eco-admin-chart h5 { color:#17211b; font-size:1rem; font-weight:800; margin-bottom:18px; }
+.eco-chart-bars { display:flex; flex-direction:column; gap:13px; }
+.eco-chart-row { display:grid; grid-template-columns:minmax(90px,1fr) 3fr 36px; gap:10px; align-items:center; font-size:.78rem; color:#536057; }
+.eco-chart-track { height:11px; border-radius:20px; background:#edf1ed; overflow:hidden; }
+.eco-chart-fill { height:100%; border-radius:20px; background:#7fbd3b; }
+.eco-chart-fill.warning { background:#e7a52e; }.eco-chart-fill.info { background:#4e9ac5; }.eco-chart-fill.dark { background:#33483a; }
+.eco-stock-low { color:#a33b25; background:#fff0eb; }.eco-stock-ok { color:#267044; background:#eaf7ee; }
+.eco-inventory-table th { white-space:nowrap; font-size:.72rem; text-transform:uppercase; color:#647168; }
+.eco-inventory-table td { vertical-align:middle; }
+.eco-stock-input { max-width:110px; }
+@media(max-width:767px){.eco-chart-row{grid-template-columns:85px 1fr 28px;gap:6px}.eco-admin-chart{padding:15px}}

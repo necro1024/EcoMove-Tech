@@ -93,21 +93,21 @@ export default function App() {
             <div className="modal-dialog modal-dialog-centered">
               <div className="modal-content eco-login-modal border-0 rounded-4 shadow-lg p-3">
                 <div className="modal-header border-0 pb-0">
-                  <h5 className="modal-title fw-bold text-white">Acceso al sistema</h5>
-                  <button type="button" className="btn-close btn-close-white" aria-label="Cerrar" onClick={() => setModalLogin(false)} />
+                  <h5 className="modal-title fw-bold text-dark">Acceso al sistema</h5>
+                  <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setModalLogin(false)} />
                 </div>
                 <div className="modal-body p-4 text-center">
                   <div className="eco-login-mark"><i className="bi bi-lightning-charge-fill" /></div>
-                  <h4 className="fw-bold text-white mt-2">Bienvenido de nuevo</h4>
+                  <h4 className="fw-bold text-dark mt-2">Bienvenido de nuevo</h4>
                   <p className="text-secondary-custom small mb-4">Ingresa para gestionar tus servicios.</p>
                   {errorMsg && <div className="alert alert-danger py-2 small text-start" role="alert" aria-live="polite"><i className="bi bi-exclamation-triangle-fill me-2" />{errorMsg}</div>}
                   <form onSubmit={handleLogin} className="text-start">
                     <div className="mb-3">
-                      <label className="form-label small fw-bold text-white" htmlFor="login-email">Correo electrónico</label>
+                      <label className="form-label small fw-bold text-dark" htmlFor="login-email">Correo electrónico</label>
                       <input id="login-email" type="email" autoComplete="username" className="form-control eco-login-input" value={emailInput} onChange={e => setEmailInput(e.target.value)} placeholder="usuario@correo.com" required disabled={loginLoading} />
                     </div>
                     <div className="mb-4">
-                      <label className="form-label small fw-bold text-white" htmlFor="login-password">Contraseña</label>
+                      <label className="form-label small fw-bold text-dark" htmlFor="login-password">Contraseña</label>
                       <input id="login-password" type="password" autoComplete="current-password" className="form-control eco-login-input" value={passwordInput} onChange={e => setPasswordInput(e.target.value)} placeholder="Tu contraseña" required disabled={loginLoading} />
                     </div>
                     <button type="submit" className="btn btn-electric w-100 py-2 rounded-3" disabled={loginLoading}>
@@ -118,7 +118,7 @@ export default function App() {
                   <div className="mt-3 pt-3 border-top border-secondary text-start">
                     <label className="text-secondary-custom small fw-bold mb-2 d-block">Cuentas de demostración</label>
                     <div className="d-flex flex-column gap-2">
-                      <button type="button" onClick={() => selectPreset('cliente@test.com')} className="btn btn-outline-light btn-sm text-start"> <i className="bi bi-person me-2" />Cliente demo</button>
+                      <button type="button" onClick={() => selectPreset('cliente@test.com')} className="btn btn-outline-dark btn-sm text-start"> <i className="bi bi-person me-2" />Cliente demo</button>
                       <button type="button" onClick={() => selectPreset('admin@test.com')} className="btn btn-outline-light btn-sm text-start"><i className="bi bi-shield-check me-2" />Administrador demo</button>
                       <button type="button" onClick={() => selectPreset('tecnico@test.com')} className="btn btn-outline-light btn-sm text-start"><i className="bi bi-tools me-2" />Técnico demo</button>
                     </div>
