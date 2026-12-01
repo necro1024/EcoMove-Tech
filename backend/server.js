@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const db = require('./db');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 const app = express();
@@ -11,13 +13,19 @@ app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '50kb' }));
 
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET debe estar configurado en Railway y tener al menos 32 caracteres.');
+}
+
 app.use(helmet({
   crossOriginResourcePolicy: false
 }));
 
 const origenesPermitidos = [
   'https://necro1024.github.io',
-  'http://localhost:5173'
+  'http://localhost:5173',
+  ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map(value => value.trim()) : [])
 ];
 
 app.use((req, res, next) => {
@@ -29,9 +37,7 @@ app.use((req, res, next) => {
   }
 
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, ngrok-skip-browser-warning');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('ngrok-skip-browser-warning', 'true');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200);
@@ -47,87 +53,114 @@ const limitador = rateLimit({
   validate: { xForwardedForHeader: false }
 });
 app.use('/api/', limitador);
+app.use('/api/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados intentos de inicio de sesión. Intenta más tarde.' }
+}));
 
-const API_KEY_SECRETA = process.env.API_SECRET_KEY || 'HVFSXgdn8PgPZoPJ!T$n#';
-
-app.use((req, res, next) => {
-  // 1. Dejar pasar peticiones preflight OPTIONS
-  if (req.method === 'OPTIONS') {
-    return next();
+// Login y registro son públicos; el resto de la API requiere un JWT válido.
+const rolesPermitidosPorRuta = (req, res, next) => {
+  const { method, path } = req;
+  let roles = [];
+  if (path.startsWith('/solicitudes/admin') || path === '/tecnicos' || path.endsWith('/asignar')) roles = ['admin', 'administrador'];
+  else if (path.startsWith('/solicitudes/tecnico') || path === '/repuestos' || path.endsWith('/estado') || path.endsWith('/finalizar')) roles = ['tecnico'];
+  else if (path.startsWith('/vehiculos/cliente') || path.startsWith('/solicitudes/cliente') || path === '/solicitudes' || path.startsWith('/historial') || path === '/vehiculos' || path.startsWith('/vehiculos/')) roles = ['cliente'];
+  if (roles && !roles.includes(String(req.user.rol || '').toLowerCase())) {
+    return res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' });
   }
-
-  // 2. Si no es una ruta de /api, continuar
-  if (!req.originalUrl.startsWith('/api')) {
-    return next();
+  if (req.user.rol === 'cliente' && method === 'GET' && (path.startsWith('/vehiculos/cliente/') || path.startsWith('/solicitudes/cliente/') || path.startsWith('/historial/'))) {
+    const requestedId = path.split('/').pop();
+    if (String(requestedId) !== String(req.user.referencia_id)) return res.status(403).json({ error: 'No puedes consultar información de otro cliente.' });
   }
-
-  // 3. Obtener la clave enviada (insensible a mayúsculas/minúsculas)
-  const clientKey = req.headers['x-api-key'] || req.get('x-api-key');
-
-  // Depuración en terminal para diagnosticar en tiempo real:
-  if (!clientKey || clientKey !== API_KEY_SECRETA) {
-    console.log(`[AUTH 403] Ruta: ${req.originalUrl} | Header recibido: "${clientKey}" | Esperado: "${API_KEY_SECRETA}"`);
-    return res.status(403).json({ error: 'Acceso no autorizado: API Key ausente o inválida' });
+  if (req.user.rol === 'tecnico' && path.startsWith('/solicitudes/tecnico/')) {
+    const requestedId = path.split('/').pop();
+    if (String(requestedId) !== String(req.user.referencia_id)) return res.status(403).json({ error: 'No puedes consultar órdenes de otro técnico.' });
   }
-
   next();
+};
+
+app.use('/api', (req, res, next) => {
+  if (req.method === 'OPTIONS' || req.path === '/login' || req.path === '/registro-cliente' || req.path === '/health') return next();
+  const authorization = req.headers.authorization || '';
+  const [scheme, token] = authorization.split(' ');
+  if (scheme !== 'Bearer' || !token) return res.status(401).json({ error: 'Autenticación requerida.' });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'], issuer: 'ecomove-api', audience: 'ecomove-frontend' });
+    return rolesPermitidosPorRuta(req, res, next);
+  } catch (error) {
+    return res.status(401).json({ error: 'Sesión inválida o expirada. Inicia sesión nuevamente.' });
+  }
 });
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 app.post('/api/login', async (req, res) => {
   try {
-    const { email, password } = req.body || {};
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    if (!email || !password) return res.status(400).json({ error: 'Email y contraseña requeridos.' });
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email y contraseña requeridos' });
-    }
-
-    const query = 'SELECT * FROM usuarios WHERE email = ? LIMIT 1';
-    const [rows] = await db.query(query, [email]);
-
-    if (!rows || rows.length === 0) {
-      return res.status(401).json({ error: 'Credenciales inválidas' });
-    }
-
+    const [rows] = await db.query('SELECT * FROM usuarios WHERE email = ? LIMIT 1', [email]);
+    if (!rows.length) return res.status(401).json({ error: 'Credenciales inválidas.' });
     const usuario = rows[0];
-
-    if (usuario.password !== password) {
-      return res.status(401).json({ error: 'Credenciales inválidas' });
+    let passwordValida = false;
+    try { passwordValida = await bcrypt.compare(password, usuario.password); } catch (_) { passwordValida = false; }
+    // Migración transparente: convierte la contraseña antigua en texto plano a bcrypt al primer acceso correcto.
+    if (!passwordValida && usuario.password === password) {
+      const hash = await bcrypt.hash(password, 12);
+      await db.query('UPDATE usuarios SET password = ? WHERE id = ?', [hash, usuario.id]);
+      passwordValida = true;
     }
+    if (!passwordValida) return res.status(401).json({ error: 'Credenciales inválidas.' });
 
-    res.json({
+    const user = {
       id: usuario.id,
       nombre: usuario.nombre,
       email: usuario.email,
-      rol: usuario.rol,
+      rol: String(usuario.rol || '').toLowerCase(),
       referencia_id: usuario.referencia_id || usuario.id
-    });
-
+    };
+    const token = jwt.sign(user, JWT_SECRET, { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES_IN || '8h', issuer: 'ecomove-api', audience: 'ecomove-frontend' });
+    return res.json({ token, tokenType: 'Bearer', expiresIn: process.env.JWT_EXPIRES_IN || '8h', user });
   } catch (error) {
-    console.error('Error detallado en /api/login:', error);
-    res.status(500).json({ 
-      error: 'Error interno del servidor al procesar el login',
-      detalle: error.message 
-    });
+    console.error('Error en login:', error.message);
+    return res.status(500).json({ error: 'No se pudo iniciar sesión.' });
   }
 });
 
 app.post('/api/registro-cliente', async (req, res) => {
-  const { nombre, email, password, telefono, direccion, dni } = req.body;
+  const { nombre, email, password, telefono, direccion, dni } = req.body || {};
+  if (![nombre, email, password, telefono, direccion, dni].every(value => String(value || '').trim())) {
+    return res.status(400).json({ error: 'Todos los campos son obligatorios.' });
+  }
+  if (String(password).length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres.' });
+  let connection;
   try {
-    const [clienteResult] = await db.query(
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const [existing] = await connection.query('SELECT id FROM usuarios WHERE email = ? LIMIT 1', [normalizedEmail]);
+    if (existing.length) { await connection.rollback(); return res.status(409).json({ error: 'El correo ya está registrado.' }); }
+    const [clienteResult] = await connection.query(
       'INSERT INTO clientes (nombre, email, telefono, direccion, dni) VALUES (?, ?, ?, ?, ?)',
-      [nombre, email, telefono, direccion, dni]
+      [String(nombre).trim(), normalizedEmail, telefono, direccion, dni]
     );
-    const clienteId = clienteResult.insertId;
-
-    await db.query(
-      'INSERT INTO usuarios (nombre, email, password, rol, referencia_id) VALUES (?, ?, ?, "cliente", ?)',
-      [nombre, email, password, clienteId]
+    const passwordHash = await bcrypt.hash(password, 12);
+    await connection.query(
+      'INSERT INTO usuarios (nombre, email, password, rol, referencia_id) VALUES (?, ?, ?, ?, ?)',
+      [String(nombre).trim(), normalizedEmail, passwordHash, 'cliente', clienteResult.insertId]
     );
-
-    res.json({ message: 'Usuario y cliente registrado exitosamente', clienteId });
-  } catch (err) {
-    res.status(500).json({ error: 'Error al registrar: ' + err.message });
+    await connection.commit();
+    return res.status(201).json({ message: 'Usuario y cliente registrado exitosamente.', clienteId: clienteResult.insertId });
+  } catch (error) {
+    if (connection) await connection.rollback();
+    console.error('Error al registrar cliente:', error.message);
+    return res.status(500).json({ error: 'No se pudo completar el registro.' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
@@ -144,7 +177,8 @@ app.get('/api/vehiculos/cliente/:clienteId', async (req, res) => {
 });
 
 app.post('/api/vehiculos', async (req, res) => {
-  const { cliente_id, tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
+  const { tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
+  const cliente_id = req.user.referencia_id;
   try {
     const [result] = await db.query(
       'INSERT INTO vehiculos (cliente_id, tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria) VALUES (?, ?, ?, ?, ?, ?)',
@@ -160,8 +194,8 @@ app.put('/api/vehiculos/:id', async (req, res) => {
   const { tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria } = req.body;
   try {
     await db.query(
-      'UPDATE vehiculos SET tipo_vehiculo = ?, marca = ?, modelo = ?, numero_serie = ?, voltaje_bateria = ? WHERE id = ?',
-      [tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria, req.params.id]
+      'UPDATE vehiculos SET tipo_vehiculo = ?, marca = ?, modelo = ?, numero_serie = ?, voltaje_bateria = ? WHERE id = ? AND cliente_id = ?',
+      [tipo_vehiculo, marca, modelo, numero_serie, voltaje_bateria, req.params.id, req.user.referencia_id]
     );
     res.json({ message: 'Vehículo actualizado con éxito' });
   } catch (err) {
@@ -171,7 +205,7 @@ app.put('/api/vehiculos/:id', async (req, res) => {
 
 app.delete('/api/vehiculos/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM vehiculos WHERE id = ?', [req.params.id]);
+    await db.query('DELETE FROM vehiculos WHERE id = ? AND cliente_id = ?', [req.params.id, req.user.referencia_id]);
     res.json({ message: 'Vehículo dado de baja correctamente' });
   } catch (err) {
     res.status(500).json({ error: 'No se puede eliminar: tiene servicios vinculados' });
@@ -199,8 +233,11 @@ app.get('/api/solicitudes/cliente/:clienteId', async (req, res) => {
 });
 
 app.post('/api/solicitudes', async (req, res) => {
-  const { cliente_id, vehiculo_id, modalidad, falla_reportada, direccion, referencia, metodo_pago } = req.body;
+  const { vehiculo_id, modalidad, falla_reportada, direccion, referencia, metodo_pago } = req.body;
+  const cliente_id = req.user.referencia_id;
   try {
+    const [vehiculoPropio] = await db.query('SELECT id FROM vehiculos WHERE id = ? AND cliente_id = ? LIMIT 1', [vehiculo_id, cliente_id]);
+    if (!vehiculoPropio.length) return res.status(403).json({ error: 'El vehículo seleccionado no pertenece a tu cuenta.' });
     const [resSol] = await db.query(
       'INSERT INTO solicitudes_servicio (cliente_id, vehiculo_id, modalidad, falla_reportada, metodo_pago, estado_servicio) VALUES (?, ?, ?, ?, ?, "Pendiente")',
       [cliente_id, vehiculo_id, modalidad, falla_reportada, metodo_pago || 'Efectivo_Taller']
@@ -318,8 +355,8 @@ app.put('/api/solicitudes/:id/estado', async (req, res) => {
   const { estado_servicio } = req.body;
   try {
     await db.query(
-      'UPDATE solicitudes_servicio SET estado_servicio = ? WHERE id = ?',
-      [estado_servicio, req.params.id]
+      'UPDATE solicitudes_servicio SET estado_servicio = ? WHERE id = ? AND tecnico_id = ?',
+      [estado_servicio, req.params.id, req.user.referencia_id]
     );
     res.json({ message: 'Estado actualizado' });
   } catch (err) {
@@ -341,6 +378,8 @@ app.post('/api/solicitudes/:id/finalizar', async (req, res) => {
   } = req.body;
 
   try {
+    const [ordenPropia] = await db.query('SELECT id FROM solicitudes_servicio WHERE id = ? AND tecnico_id = ? AND estado_servicio <> \'Finalizado\' LIMIT 1', [id, req.user.referencia_id]);
+    if (!ordenPropia.length) return res.status(403).json({ error: 'La orden no está asignada a tu usuario o ya fue finalizada.' });
     await db.query(
       'INSERT INTO diagnosticos (solicitud_id, estado_bateria, estado_motor, estado_frenos) VALUES (?, ?, ?, ?)',
       [id, estado_bateria, estado_motor, estado_frenos]

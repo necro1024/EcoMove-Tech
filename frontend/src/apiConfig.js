@@ -1,7 +1,11 @@
-export const API_BASE_URL = 'https://02f0-2001-1388-18-7ae7-21cb-b256-706f-1305.ngrok-free.app/api';
+const configuredApiUrl = import.meta.env.VITE_API_BASE_URL;
+const rawApiUrl = configuredApiUrl || 'http://localhost:5000/api';
+export const API_BASE_URL = rawApiUrl.endsWith('/') ? rawApiUrl.slice(0, -1) : rawApiUrl;
 
-export const getHeaders = () => ({
-    'Content-Type': 'application/json',
-    'x-api-key': 'HVFSXgdn8PgPZoPJ!T$n#',
-    'ngrok-skip-browser-warning': 'true'
-});
+export const getHeaders = (includeJson = true) => {
+  const token = localStorage.getItem('access_token');
+  return {
+    ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+};
